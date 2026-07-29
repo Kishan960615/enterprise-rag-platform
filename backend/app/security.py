@@ -2,10 +2,10 @@ import hashlib
 import secrets
 import uuid
 from datetime import UTC, datetime, timedelta
-from typing import cast
 
+import jwt
 from argon2 import PasswordHasher
-from jose import JWTError, jwt
+from jwt.exceptions import InvalidTokenError
 
 from app.config import get_settings
 
@@ -34,7 +34,7 @@ def create_access_token(user_id: uuid.UUID) -> str:
         "iat": now,
         "exp": now + timedelta(minutes=settings.access_token_minutes),
     }
-    return cast(str, jwt.encode(payload, settings.secret_key, algorithm="HS256"))
+    return jwt.encode(payload, settings.secret_key, algorithm="HS256")
 
 
 def decode_access_token(token: str) -> uuid.UUID:
@@ -47,7 +47,7 @@ def decode_access_token(token: str) -> uuid.UUID:
             issuer=settings.jwt_issuer,
         )
         return uuid.UUID(payload["sub"])
-    except (JWTError, KeyError, ValueError) as exc:
+    except (InvalidTokenError, KeyError, ValueError) as exc:
         raise ValueError("Invalid access token") from exc
 
 
