@@ -10,6 +10,23 @@ from openai import AsyncOpenAI
 
 from app.config import Settings
 
+STOP_WORDS = {
+    "a",
+    "an",
+    "and",
+    "are",
+    "do",
+    "does",
+    "for",
+    "how",
+    "in",
+    "is",
+    "of",
+    "the",
+    "to",
+    "what",
+}
+
 
 def extract_text(path: Path, content_type: str) -> list[tuple[str, dict[str, object]]]:
     if content_type == "application/pdf":
@@ -49,6 +66,24 @@ def chunk_blocks(
                 break
             start = max(start + 1, end - overlap_words)
     return chunks
+
+
+def select_relevant_excerpt(question: str, text: str, max_sentences: int = 2) -> str:
+    """Select the most question-relevant sentences for the deterministic demo model."""
+    clean_text = re.sub(r"#{1,6}\s*", "", text)
+    sentences = [
+        sentence.strip() for sentence in re.split(r"(?<=[.!?])\s+", clean_text) if sentence.strip()
+    ]
+    query_terms = set(re.findall(r"[a-z0-9]+", question.lower())) - STOP_WORDS
+    ranked = sorted(
+        enumerate(sentences),
+        key=lambda item: (
+            -len(query_terms & set(re.findall(r"[a-z0-9]+", item[1].lower()))),
+            item[0],
+        ),
+    )
+    selected_indexes = sorted(index for index, _ in ranked[:max_sentences])
+    return " ".join(sentences[index] for index in selected_indexes)
 
 
 class Embeddings:
@@ -120,7 +155,7 @@ class ChatModel:
                 if delta:
                     yield delta
             return
-        excerpt = contexts[0][1]
-        answer = f"Based on the retrieved evidence: {excerpt[:520].strip()} [{contexts[0][0]}]"
+        excerpt = select_relevant_excerpt(question, contexts[0][1])
+        answer = f"Based on the retrieved evidence: {excerpt} [{contexts[0][0]}]"
         for token in answer.split(" "):
             yield token + " "

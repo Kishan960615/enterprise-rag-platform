@@ -1,5 +1,5 @@
 from app.config import Settings
-from app.rag import Embeddings, chunk_blocks
+from app.rag import Embeddings, chunk_blocks, select_relevant_excerpt
 
 
 def test_chunking_is_bounded_and_overlapping() -> None:
@@ -16,3 +16,13 @@ async def test_deterministic_embeddings_are_stable_and_normalized() -> None:
     first, second = await provider.embed(["retention policy", "retention policy"])
     assert first == second
     assert round(sum(value * value for value in first), 6) == 1.0
+
+
+def test_relevant_excerpt_prefers_sentences_matching_the_question() -> None:
+    text = (
+        "# Handbook Production logs are retained for 30 days. "
+        "Backups run every six hours. Security events are retained for 365 days."
+    )
+    excerpt = select_relevant_excerpt("How long are production logs retained?", text)
+    assert excerpt.startswith("Handbook Production logs are retained for 30 days.")
+    assert "Backups run" not in excerpt
