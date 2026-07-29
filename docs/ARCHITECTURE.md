@@ -7,6 +7,8 @@ AtlasRAG uses a modular-monolith architecture so contributors can run and unders
 - **React web:** first-party API client and evidence-oriented user experience.
 - **FastAPI service:** authentication, authorization, resource APIs, retrieval, and streaming.
 - **Celery workers:** parsing, chunking, embeddings, and maintenance.
+- **Celery beat:** periodic outbox dispatch so committed ingestion work is not
+  lost if an API process stops after accepting an upload.
 - **PostgreSQL + pgvector:** authoritative relational and vector state.
 - **Redis:** worker transport and short-lived coordination.
 - **Private storage:** immutable uploaded source objects.
@@ -23,6 +25,9 @@ Embedding and chat providers expose application-owned interfaces. The default de
 
 - A modular monolith is easier to operate than premature microservices.
 - PostgreSQL keeps metadata and vectors transactionally close.
-- Celery makes ingestion retryable without blocking upload requests.
+- A PostgreSQL transactional outbox commits document metadata and ingestion
+  intent atomically; Celery keeps the expensive work off request threads.
+- Hybrid retrieval combines authorized pgvector and PostgreSQL full-text
+  candidates using Reciprocal Rank Fusion and records an inspectable trace.
 - SSE fits one-way token streaming without WebSocket lifecycle complexity.
 - Deterministic development providers allow the complete flow without paid services.

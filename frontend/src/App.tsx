@@ -45,7 +45,15 @@ export function App() {
 
   if (booting) return <FullPageStatus label="Opening your workspace" />;
   if (!user) return <AuthScreen onAuthenticated={setUser} />;
-  return <WorkspaceApp user={user} onLogout={() => { api.clearToken(); setUser(null); }} />;
+  return (
+    <WorkspaceApp
+      user={user}
+      onLogout={() => {
+        void api.logout();
+        setUser(null);
+      }}
+    />
+  );
 }
 
 function AuthScreen({ onAuthenticated }: { onAuthenticated: (user: User) => void }) {
@@ -366,20 +374,33 @@ function LibraryView({ collection, documents, onUploaded }: { collection: Collec
 
 function SearchView({ workspace, collection }: { workspace: Workspace; collection: Collection | null }) {
   const [query, setQuery] = useState("");
+  const [mode, setMode] = useState<"hybrid" | "semantic" | "keyword">("hybrid");
   const [results, setResults] = useState<Array<{ chunk_id: string; document_title: string; text: string; locator: Record<string, unknown>; score: number }>>([]);
+  const [traceId, setTraceId] = useState("");
+  const [tookMs, setTookMs] = useState(0);
   const [searching, setSearching] = useState(false);
   async function search(event: FormEvent) {
     event.preventDefault(); if (!collection || !query.trim()) return;
     setSearching(true);
     try {
-      const payload = await api.request<{ results: typeof results }>("/search", { method: "POST", body: JSON.stringify({ workspace_id: workspace.id, collection_ids: [collection.id], query }) });
+      const payload = await api.request<{ results: typeof results; trace_id: string; took_ms: number }>("/search", { method: "POST", body: JSON.stringify({ workspace_id: workspace.id, collection_ids: [collection.id], query, mode }) });
       setResults(payload.results);
+      setTraceId(payload.trace_id);
+      setTookMs(payload.took_ms);
     } finally { setSearching(false); }
   }
   return (
     <div className="standard-view search-view">
       <header className="workspace-header"><div><p className="eyebrow">{collection?.name ?? "Knowledge search"}</p><h1>Inspect retrieval</h1><p className="header-copy">See the exact evidence AtlasRAG ranks before generation.</p></div></header>
-      <form className="search-box" onSubmit={search}><Search /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search concepts, clauses, or exact terms" /><button className="button primary" disabled={searching || !collection}>{searching ? "Searching…" : "Search"}</button></form>
+      <form className="search-box" onSubmit={search}>
+        <Search />
+        <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search concepts, clauses, or exact terms" />
+        <button className="button primary" disabled={searching || !collection}>{searching ? "Searching…" : "Search"}</button>
+        <div className="mode-picker" aria-label="Retrieval mode">
+          {(["hybrid", "semantic", "keyword"] as const).map((item) => <button type="button" className={mode === item ? "active" : ""} key={item} onClick={() => setMode(item)}>{item}</button>)}
+        </div>
+      </form>
+      {traceId && <div className="trace-summary"><span>{results.length} results in {tookMs} ms</span><code>Trace {traceId}</code></div>}
       <div className="search-results">
         {results.map((result, index) => <article key={result.chunk_id}><div className="result-meta"><span>#{index + 1}</span><strong>{result.document_title}</strong><span>{Math.round(result.score * 100)}% match</span></div><p>{result.text}</p><span className="source-locator">{Object.entries(result.locator).map(([key, value]) => `${key} ${value}`).join(" · ")}</span></article>)}
       </div>

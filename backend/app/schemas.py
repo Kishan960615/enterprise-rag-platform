@@ -30,9 +30,18 @@ class UserView(ORMModel):
 
 class TokenResponse(BaseModel):
     access_token: str
+    refresh_token: str
     token_type: str = "bearer"
     expires_in: int
     user: UserView
+
+
+class RefreshRequest(BaseModel):
+    refresh_token: str = Field(min_length=32, max_length=500)
+
+
+class LogoutRequest(BaseModel):
+    refresh_token: str = Field(min_length=32, max_length=500)
 
 
 class WorkspaceCreate(BaseModel):
@@ -78,6 +87,7 @@ class SearchRequest(BaseModel):
     collection_ids: list[uuid.UUID] = Field(min_length=1)
     query: str = Field(min_length=1, max_length=2000)
     limit: int = Field(default=8, ge=1, le=30)
+    mode: str = Field(default="hybrid", pattern="^(hybrid|semantic|keyword)$")
 
 
 class SearchResult(BaseModel):
@@ -93,6 +103,7 @@ class SearchResponse(BaseModel):
     query: str
     results: list[SearchResult]
     took_ms: float
+    trace_id: uuid.UUID
 
 
 class ConversationCreate(BaseModel):
@@ -110,3 +121,24 @@ class ConversationView(ORMModel):
 class ChatRequest(BaseModel):
     content: str = Field(min_length=1, max_length=4000)
     collection_ids: list[uuid.UUID] = Field(min_length=1)
+
+
+class AuditEventView(ORMModel):
+    id: uuid.UUID
+    event_type: str
+    target_type: str
+    target_id: str | None
+    details: dict[str, Any]
+    created_at: datetime
+
+
+class RetrievalTraceView(ORMModel):
+    id: uuid.UUID
+    query: str
+    mode: str
+    collection_ids: list[str]
+    candidate_count: int
+    selected_chunk_ids: list[str]
+    scores: list[dict[str, Any]]
+    duration_ms: int
+    created_at: datetime

@@ -7,12 +7,14 @@ from typing import Annotated
 from fastapi import APIRouter, File, HTTPException, UploadFile, status
 from sqlalchemy import select
 
+from app.audit import record_audit
 from app.config import get_settings
 from app.dependencies import CurrentUser, SessionDep, require_membership
 from app.ingestion import ingest_document
 from app.models import Collection, Document, Role
+from app.outbox import dispatch_outbox_once, enqueue_ingestion
 from app.schemas import DocumentView
-from app.workers.celery_app import ingest_document_task
+from app.workers.celery_app import celery_app
 
 router = APIRouter(tags=["Documents"])
 settings = get_settings()
@@ -97,12 +99,23 @@ async def upload_document(
         created_by=user.id,
     )
     session.add(document)
+    if settings.env != "test":
+        session.add(enqueue_ingestion(str(document.id)))
+    record_audit(
+        session,
+        "document.uploaded",
+        "document",
+        actor_user_id=user.id,
+        workspace_id=collection.workspace_id,
+        target_id=document.id,
+        details={"content_type": content_type, "size_bytes": len(content)},
+    )
     await session.commit()
     await session.refresh(document)
     if settings.env == "test":
         await ingest_document(document.id)
     else:
-        ingest_document_task.delay(str(document.id))
+        await dispatch_outbox_once(celery_app)
     return document
 
 
@@ -116,7 +129,9 @@ async def retry_document(
     await require_membership(
         session, user.id, document.workspace_id, {Role.owner, Role.admin, Role.editor}
     )
-    ingest_document_task.delay(str(document.id))
+    session.add(enqueue_ingestion(str(document.id)))
+    await session.commit()
+    await dispatch_outbox_once(celery_app)
     return document
 
 
@@ -129,6 +144,14 @@ async def delete_document(document_id: uuid.UUID, session: SessionDep, user: Cur
         session, user.id, document.workspace_id, {Role.owner, Role.admin, Role.editor}
     )
     path = Path(document.storage_key)
+    record_audit(
+        session,
+        "document.deleted",
+        "document",
+        actor_user_id=user.id,
+        workspace_id=document.workspace_id,
+        target_id=document.id,
+    )
     await session.delete(document)
     await session.commit()
     path.unlink(missing_ok=True)

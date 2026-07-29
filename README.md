@@ -12,13 +12,15 @@ AtlasRAG is a self-hostable Retrieval-Augmented Generation platform designed to 
 It is intentionally more than a “chat with PDF” demo:
 
 - Workspace-scoped identity and role-based access
+- Rotating opaque refresh tokens with reuse detection
 - PDF, DOCX, Markdown, TXT, and HTML ingestion
-- Asynchronous processing with Celery and Redis
+- Durable asynchronous ingestion with a transactional outbox, Celery, and Redis
 - Deterministic local embeddings for zero-cost development
 - OpenAI-compatible hosted model adapters
-- PostgreSQL 16 with pgvector HNSW search
+- Hybrid PostgreSQL full-text and pgvector search with Reciprocal Rank Fusion
 - Citation-grounded Server-Sent Events chat
-- Source inspection and retrieval-debugging interfaces
+- Audit history and persisted retrieval traces
+- Source inspection and retrieval-mode controls
 - Typed FastAPI and React/TypeScript applications
 - Docker Compose, migrations, tests, CI, and security scanning
 
@@ -33,6 +35,9 @@ flowchart LR
     API --> DB["PostgreSQL + pgvector"]
     API --> Redis["Redis"]
     API --> Storage["Private object storage"]
+    DB --> Outbox["Transactional outbox"]
+    Scheduler["Celery beat"] --> Outbox
+    Outbox --> Redis
     Redis --> Worker["Celery worker"]
     Worker --> Storage
     Worker --> DB
@@ -50,9 +55,13 @@ flowchart LR
     B --> C["Structure-aware chunks"]
     C --> D["Embedding batches"]
     D --> E["pgvector HNSW index"]
-    Q["Question"] --> F["Authorized vector retrieval"]
+    Q["Question"] --> F["Authorized semantic retrieval"]
+    Q --> K["PostgreSQL full-text retrieval"]
     E --> F
-    F --> G["Evidence prompt"]
+    F --> RRF["Reciprocal Rank Fusion"]
+    K --> RRF
+    RRF --> T["Persisted retrieval trace"]
+    T --> G["Evidence prompt"]
     G --> H["Streaming answer"]
     H --> I["Validated citations"]
 ```
@@ -152,6 +161,8 @@ npm run build
 - Workspace roles distinguish owners, admins, editors, and viewers.
 - Passwords use Argon2id.
 - Access JWTs are short lived.
+- Opaque refresh tokens are hashed at rest, rotated on use, and revoked as a
+  family when reuse is detected.
 - Uploaded file names are normalized and supported MIME types are allowlisted.
 - Source objects remain private to the application.
 - Secrets, document text, and prompts are excluded from logs.
@@ -161,16 +172,19 @@ Read [SECURITY.md](SECURITY.md) before deploying with sensitive material.
 
 ## Current scope
 
-The repository implements the `v0.1` vertical slice:
+The repository implements the `v0.2` platform-hardening slice:
 
 - Authentication and workspace isolation
+- Refresh-token rotation, logout revocation, and reuse detection
 - Collection and document management
 - Multi-format parsing and chunking
 - Deterministic and OpenAI embedding providers
-- pgvector semantic search
+- Transactional outbox dispatch with a dedicated scheduler
+- Semantic, keyword, and hybrid RRF retrieval
+- Persisted retrieval traces and workspace audit events
 - Streaming grounded chat with citations
 - Responsive evidence-first web workspace
-- Docker Compose and initial migration
+- Docker Compose, Celery worker and scheduler, and versioned migrations
 
 The detailed production roadmap is tracked in [docs/ROADMAP.md](docs/ROADMAP.md).
 

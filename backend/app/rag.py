@@ -86,6 +86,17 @@ def select_relevant_excerpt(question: str, text: str, max_sentences: int = 2) ->
     return " ".join(sentences[index] for index in selected_indexes)
 
 
+def reciprocal_rank_fusion[RankedId](
+    ranked_lists: list[list[RankedId]], k: int = 60
+) -> dict[RankedId, float]:
+    """Fuse independently ranked result lists without normalizing unlike scores."""
+    scores: dict[RankedId, float] = {}
+    for ranked in ranked_lists:
+        for rank, item_id in enumerate(ranked, start=1):
+            scores[item_id] = scores.get(item_id, 0.0) + 1.0 / (k + rank)
+    return scores
+
+
 class Embeddings:
     def __init__(self, settings: Settings) -> None:
         self.settings = settings

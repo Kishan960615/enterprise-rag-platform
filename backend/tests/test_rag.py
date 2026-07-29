@@ -1,5 +1,10 @@
 from app.config import Settings
-from app.rag import Embeddings, chunk_blocks, select_relevant_excerpt
+from app.rag import (
+    Embeddings,
+    chunk_blocks,
+    reciprocal_rank_fusion,
+    select_relevant_excerpt,
+)
 
 
 def test_chunking_is_bounded_and_overlapping() -> None:
@@ -26,3 +31,9 @@ def test_relevant_excerpt_prefers_sentences_matching_the_question() -> None:
     excerpt = select_relevant_excerpt("How long are production logs retained?", text)
     assert excerpt.startswith("Handbook Production logs are retained for 30 days.")
     assert "Backups run" not in excerpt
+
+
+def test_reciprocal_rank_fusion_rewards_results_present_in_both_lists() -> None:
+    scores = reciprocal_rank_fusion([["semantic-only", "both"], ["both", "keyword-only"]])
+    assert scores["both"] > scores["semantic-only"]
+    assert scores["both"] > scores["keyword-only"]

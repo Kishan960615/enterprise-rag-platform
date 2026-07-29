@@ -1,3 +1,5 @@
+import hashlib
+import secrets
 import uuid
 from datetime import UTC, datetime, timedelta
 from typing import cast
@@ -47,3 +49,11 @@ def decode_access_token(token: str) -> uuid.UUID:
         return uuid.UUID(payload["sub"])
     except (JWTError, KeyError, ValueError) as exc:
         raise ValueError("Invalid access token") from exc
+
+
+def create_refresh_secret() -> str:
+    return secrets.token_urlsafe(48)
+
+
+def hash_refresh_secret(secret: str) -> str:
+    return hashlib.sha256(secret.encode()).hexdigest()

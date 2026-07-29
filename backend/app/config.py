@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     jwt_issuer: str = "atlasrag"
     jwt_audience: str = "atlasrag-web"
     access_token_minutes: int = 15
+    refresh_token_days: int = 30
     cors_origins: list[str] = ["http://localhost:5173"]
     storage_path: Path = Path("./data/uploads")
     max_upload_bytes: int = 25 * 1024 * 1024

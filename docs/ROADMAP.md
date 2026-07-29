@@ -2,18 +2,20 @@
 
 ## v0.2 Platform hardening
 
-- Rotating opaque refresh tokens
-- Transactional outbox for ingestion dispatch
+- [x] Rotating opaque refresh tokens with family reuse detection
+- [x] Transactional outbox for ingestion dispatch
+- [x] Workspace-scoped audit events
 - MinIO/S3 storage adapter
-- Audit events and scoped API keys
+- Scoped API keys
 - Prometheus metrics and OpenTelemetry traces
 
 ## v0.3 Retrieval quality
 
-- PostgreSQL full-text search
-- Reciprocal Rank Fusion
+- [x] PostgreSQL full-text search
+- [x] Reciprocal Rank Fusion
 - Cross-encoder reranking
-- Retrieval traces and evaluation corpus
+- [x] Persisted retrieval traces
+- Evaluation corpus
 - Relevance threshold and refusal metrics
 
 ## v0.4 Operations
