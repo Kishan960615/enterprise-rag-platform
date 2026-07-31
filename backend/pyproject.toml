@@ -1,6 +1,6 @@
 [project]
 name = "atlasrag"
-version = "0.1.0"
+version = "0.2.0"
 description = "Production-minded enterprise retrieval-augmented generation platform"
 requires-python = ">=3.12"
 dependencies = [
@@ -53,6 +53,9 @@ ignore_missing_imports = true
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
+markers = [
+  "integration: exercises the running Docker stack through its public API",
+]
 
 [tool.coverage.run]
 source = ["app"]

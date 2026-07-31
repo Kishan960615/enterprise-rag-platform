@@ -15,7 +15,7 @@
 - [x] Reciprocal Rank Fusion
 - Cross-encoder reranking
 - [x] Persisted retrieval traces
-- Evaluation corpus
+- [x] Deterministic evaluation corpus and reproducible report
 - Relevance threshold and refusal metrics
 
 ## v0.4 Operations
@@ -31,5 +31,5 @@
 - Complete functional and non-functional acceptance criteria
 - WCAG 2.2 AA manual review
 - Security threat-model closure
-- Published RAG quality report
+- [x] Published deterministic RAG quality report
 - Stable API and migration policy

@@ -21,6 +21,18 @@ Every collection, document, chunk, conversation, and message belongs to one work
 
 Embedding and chat providers expose application-owned interfaces. The default deterministic providers make local setup and CI reproducible. OpenAI adapters are optional.
 
+## Quality verification
+
+The integration suite exercises the public API against the complete Docker Compose
+stack: identity, workspace creation, ingestion, outbox delivery, hybrid retrieval,
+retrieval traces, SSE generation, citations, audit events, and refresh-token reuse
+detection.
+
+The versioned evaluation corpus measures retrieval Hit@1, Mean Reciprocal Rank,
+citation accuracy, answer-term coverage, and out-of-scope refusal behavior using the
+deterministic providers. The generated report is intentionally scoped to the checked-in
+showcase corpus.
+
 ## Key trade-offs
 
 - A modular monolith is easier to operate than premature microservices.

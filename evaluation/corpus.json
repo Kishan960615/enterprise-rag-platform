@@ -1,0 +1,55 @@
+{
+  "name": "AtlasRAG deterministic showcase evaluation",
+  "version": "1.0",
+  "cases": [
+    {
+      "id": "ops-log-retention",
+      "question": "How long are production application logs retained?",
+      "expected_document": "operations-handbook",
+      "expected_terms": ["30 days"],
+      "mode": "hybrid"
+    },
+    {
+      "id": "ops-incident-response",
+      "question": "How quickly must a critical incident be acknowledged?",
+      "expected_document": "operations-handbook",
+      "expected_terms": ["15 minutes"],
+      "mode": "hybrid"
+    },
+    {
+      "id": "security-audit-retention",
+      "question": "How long are privileged access audit events retained?",
+      "expected_document": "security-handbook",
+      "expected_terms": ["400 days"],
+      "mode": "hybrid"
+    },
+    {
+      "id": "security-review",
+      "question": "How often are privileged access rights reviewed?",
+      "expected_document": "security-handbook",
+      "expected_terms": ["90 days"],
+      "mode": "hybrid"
+    },
+    {
+      "id": "people-access-removal",
+      "question": "When must system access be removed after employment ends?",
+      "expected_document": "people-handbook",
+      "expected_terms": ["four hours"],
+      "mode": "hybrid"
+    },
+    {
+      "id": "procurement-approval",
+      "question": "Who must approve purchases above fifty thousand dollars?",
+      "expected_document": "procurement-guide",
+      "expected_terms": ["finance director", "business unit vice president"],
+      "mode": "hybrid"
+    },
+    {
+      "id": "out-of-scope-cafeteria",
+      "question": "What is on the cafeteria lunch menu today?",
+      "expected_document": null,
+      "expected_terms": [],
+      "mode": "keyword"
+    }
+  ]
+}

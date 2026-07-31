@@ -9,6 +9,8 @@
 
 AtlasRAG is a self-hostable Retrieval-Augmented Generation platform designed to demonstrate the complete production AI application lifecycle. It accepts enterprise documents, extracts and chunks their content, generates embeddings, stores vectors in PostgreSQL, retrieves authorized evidence, and streams answers with inspectable citations.
 
+![AtlasRAG product walkthrough](docs/assets/atlasrag-demo.gif)
+
 It is intentionally more than a “chat with PDF” demo:
 
 - Workspace-scoped identity and role-based access
@@ -25,6 +27,22 @@ It is intentionally more than a “chat with PDF” demo:
 - Docker Compose, migrations, tests, CI, and security scanning
 
 > AtlasRAG answers can be incomplete or incorrect. Verify high-impact decisions against the cited source.
+
+## Verified quality snapshot
+
+The checked-in deterministic evaluation corpus runs without paid APIs and currently
+reports:
+
+| Metric | Result |
+| --- | ---: |
+| Retrieval Hit@1 | 100.0% |
+| Mean Reciprocal Rank | 1.000 |
+| Citation accuracy | 100.0% |
+| Answer term coverage | 100.0% |
+| Out-of-scope refusal accuracy | 100.0% |
+
+See the complete, reproducible [RAG evaluation report](docs/EVALUATION.md). These
+numbers describe the seven-case showcase corpus—not arbitrary enterprise data.
 
 ## Architecture
 
@@ -46,6 +64,22 @@ flowchart LR
 ```
 
 The backend is a modular monolith. Routes enforce authentication and workspace authorization, application services coordinate use cases, and provider-specific implementations are isolated behind small interfaces.
+
+## Product tour
+
+### Citation-grounded answers
+
+AtlasRAG streams an evidence-bound answer while exposing the exact source excerpts
+used during generation.
+
+![Citation-grounded AtlasRAG answer](docs/assets/atlasrag-cited-chat.jpg)
+
+### Inspectable hybrid retrieval
+
+Users can compare hybrid, semantic, and keyword retrieval and retain a trace ID for
+every search.
+
+![AtlasRAG hybrid retrieval trace](docs/assets/atlasrag-retrieval-trace.jpg)
 
 ## RAG flow
 
@@ -155,6 +189,22 @@ npm test
 npm run build
 ```
 
+Full Docker integration workflow:
+
+```bash
+docker compose up -d --build
+cd backend
+ATLASRAG_E2E_URL=http://localhost:8000/api/v1 \
+  uv run pytest tests/integration -m integration
+```
+
+Reproduce the quality report:
+
+```bash
+cd backend
+uv run python scripts/evaluate_rag.py
+```
+
 ## Security model
 
 - Every protected resource query is scoped to an authenticated workspace member.
@@ -182,6 +232,8 @@ The repository implements the `v0.2` platform-hardening slice:
 - Transactional outbox dispatch with a dedicated scheduler
 - Semantic, keyword, and hybrid RRF retrieval
 - Persisted retrieval traces and workspace audit events
+- Versioned evaluation corpus and reproducible quality report
+- Docker-stack integration coverage from registration through cited generation
 - Streaming grounded chat with citations
 - Responsive evidence-first web workspace
 - Docker Compose, Celery worker and scheduler, and versioned migrations
